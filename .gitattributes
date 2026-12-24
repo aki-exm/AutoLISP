@@ -1,0 +1,4 @@
+# AutoCAD 2021 用の Shift-JIS (cp932) ファイルは改行・文字コード変換を行わずそのまま保持する
+*.lsp -text
+*.dcl -text
+*.csv -text

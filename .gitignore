@@ -1,0 +1,15 @@
+# 一時的な修正・メンテナンス用スクリプト
+/_*.py
+
+# AutoCAD / Visual LISP 生成・バックアップファイル
+*.bak
+*.fas
+*.vlx
+*.prv
+*.log
+~$*
+
+# OS・エディタ一時ファイル
+.DS_Store
+Thumbs.db
+*.swp
