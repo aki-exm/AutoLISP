@@ -87,6 +87,15 @@
       files: ["PLCSV.lsp"],
     },
     {
+      id: "csvpt",
+      name: "CSVPT（座標CSVから点を作成）",
+      command: "CSVPT",
+      category: "ポリライン・座標",
+      desc: "PLCSVの逆処理。座標CSV（点名,X,Y,Z）を読み込み、測量座標変換で点(POINT)を一括作成します（任意の点名ラベル・自動ズーム対応）。",
+      manual: "./manuals/CSVPT_MANUAL.md",
+      files: ["CSVPT.lsp"],
+    },
+    {
       id: "turn",
       name: "TURN（文字角度合わせ）",
       command: "TURN",

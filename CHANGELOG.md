@@ -1,5 +1,14 @@
 # 変更履歴 (CHANGELOG)
 
+## [v1.7.0] - 2026-12-24
+### 新規ツール追加（CSVPT.lsp / CSVPT）
+- **座標CSV読み込み・点作成ツール `CSVPT.lsp`（コマンド: `CSVPT`）を新規追加**:
+  - `PLCSV.lsp` の逆処理として、座標CSV（`点名,X,Y,Z` または `点名,X,Y`）を読み込み AutoCAD 上に点（`POINT`）を一括配置。
+  - 土木測量座標（2列目X=縦→CADのY、3列目Y=横→CADのX、4列目Z→CADのZ）を自動変換し、ヘッダー行・空行・BOM付きCSVにも対応。
+  - 実行時に点名ラベル（`TEXT`）の同時記入の有無を選択可能（既定: 点のみ）。配置後の範囲自動ズーム確認および `Ctrl+Z` 一括Undoに対応。
+- **関連ドキュメント・ランチャー更新**:
+  - `manuals/CSVPT_MANUAL.md` を新規作成し、`TOOL_MENU.lsp`（`TOOL` コマンド）および `README.md`・Web配布ページへ登録。
+
 ## [v1.6.3] - 2026-11-05
 ### エンジン刷新・安定化（CONT-OFFSET.lsp / COFF）
 - **COFF の内部エンジンを ActiveX（`vla-Offset`）へ全面刷新**:

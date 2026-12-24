@@ -23,6 +23,7 @@
 | **PointZoom** | PZ | ポリラインの各頂点を順番に拡大表示して確認（×マーク表示） | `PointZoom_MANUAL.md` | `PointZoom.lsp` |
 | **PLPT** | PLPT | ポリラインの頂点に点と連番ラベルを作成 | `PLPT_MANUAL.md` | `PLPT.lsp` |
 | **PLCSV** | PLCSV | ポリラインの頂点座標をCSV出力（平面直角座標系・3D対応） | `PLCSV_MANUAL.md` | `PLCSV.lsp` |
+| **CSVPT** | CSVPT | 座標CSV（点名,X,Y,Z）を読み込んで点(POINT)を一括作成（PLCSVの逆処理） | `CSVPT_MANUAL.md` | `CSVPT.lsp` |
 | **SCLFIX** | SCLFIX | 面積値を基準に図形を拡縮 | `SCLFIX_MANUAL.md` | `SCLFIX.lsp` |
 | **CONT-OFFSET** | COFF / MOFF / ROFF | 連続オフセット（片側・基準・繰返し）を直感的に行う | `CONT-OFFSET_MANUAL.md` | `CONT-OFFSET.lsp` |
 
