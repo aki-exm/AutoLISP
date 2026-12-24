@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>AutoCAD AutoLISP ツール集 | aki-exm</title>
+  <meta name="description" content="AutoCAD 2021以降向けの土木・外構作図用AutoLISPツール集。一括ZIP・個別ダウンロードと全11ツールの使い方マニュアルを確認できます。">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="stylesheet" href="./site.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <path d="M8 13h8"></path>
+            <path d="M8 17h5"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="site-title">AutoCAD AutoLISP ツール集</h1>
+          <p class="site-subtitle">ダウンロード・使い方ガイド</p>
+        </div>
+      </div>
+      <a class="back-link" href="../">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+        <span>ポータルへ</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="hero-card" aria-label="一括ダウンロードと概要">
+      <div class="hero-badges">
+        <span class="badge badge--accent">AutoCAD 2021以降対応</span>
+        <span class="badge">全11ツール収録</span>
+        <span class="badge">Shift-JIS保存済み</span>
+      </div>
+      <h2 class="hero-title">全ツールをまとめて入手して、すぐ使い始める</h2>
+      <p class="hero-desc">
+        車両軌跡・連続オフセット・階段断面・ポリライン座標CSV出力など、土木・造成作図を効率化するAutoLISPスクリプトとマニュアル一式です。関連ファイル漏れを防ぐため、まずは一括ZIPのダウンロードをおすすめします。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn--primary" href="./AutoLISP-tools.zip" download="AutoLISP-tools.zip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>全ツール一括ダウンロード (ZIP)</span>
+        </a>
+        <a class="btn btn--secondary" href="#quickstart">導入手順を見る</a>
+        <button type="button" class="btn btn--ghost" id="open-changelog-btn">変更履歴</button>
+      </div>
+    </section>
+
+    <section class="section" id="quickstart" aria-labelledby="quickstart-heading">
+      <div class="section-head">
+        <h2 class="section-title" id="quickstart-heading">はじめての導入・使い方（3ステップ）</h2>
+      </div>
+      <ol class="steps-grid">
+        <li class="step-card">
+          <span class="step-num">1</span>
+          <h3 class="step-title">ZIPを展開して保存</h3>
+          <p class="step-desc">一括ZIPをダウンロードし、ドキュメントなどの分かりやすいフォルダへ展開（解凍）します。</p>
+        </li>
+        <li class="step-card">
+          <span class="step-num">2</span>
+          <h3 class="step-title">AutoCADへ読み込み</h3>
+          <p class="step-desc">AutoCADの作図画面へ <code>TOOL_MENU.lsp</code> をドラッグ＆ドロップ（または <code>APPLOAD</code> でロード）します。</p>
+        </li>
+        <li class="step-card">
+          <span class="step-num">3</span>
+          <h3 class="step-title"><code>TOOL</code> で起動</h3>
+          <p class="step-desc">コマンドラインに <code>TOOL</code> と入力してEnter。一覧メニューから使いたいツールを選んで実行できます。</p>
+        </li>
+      </ol>
+      <div class="info-note">
+        <strong>補足：</strong>初回ロード時にセキュリティ警告が出た場合は「常にロード」を選択してください。AutoCADの「オプション ＞ ファイル ＞ 信頼できる場所」に展開先フォルダを登録すると、次回から警告なしで読み込めます。
+      </div>
+    </section>
+
+    <section class="section" id="tools" aria-labelledby="tools-heading">
+      <div class="section-head">
+        <h2 class="section-title" id="tools-heading">収録ツール一覧・個別ダウンロード</h2>
+        <span class="count-pill" id="tool-count">全11件</span>
+      </div>
+
+      <div class="controls">
+        <label class="search-box" aria-label="ツールを検索">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="search" id="tool-search" placeholder="ツール名・コマンド・用途で検索（例: 軌跡, ROUTE, 階段）" autocomplete="off">
+        </label>
+        <div class="filter-chips" id="category-filters" role="tablist" aria-label="カテゴリ絞り込み"></div>
+      </div>
+
+      <ul class="tool-list" id="tool-list"></ul>
+      <p class="empty-state" id="empty-state" hidden>条件に一致するツールが見つかりませんでした。</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a href="../">← 現場ツール一覧（aki-exm）へ戻る</a>
+      <span class="footer-sep">・</span>
+      <a href="https://github.com/aki-exm/AutoLISP" target="_blank" rel="noopener noreferrer">GitHubリポジトリ</a>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="manual-modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-cmd" id="modal-cmd"></span>
+          <h2 class="modal-title" id="modal-title">マニュアル</h2>
+        </div>
+        <button type="button" class="modal-close" id="modal-close-btn" aria-label="閉じる">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modal-body">
+        <p class="loading-text">読み込み中...</p>
+      </div>
+      <div class="modal-footer" id="modal-footer"></div>
+    </div>
+  </div>
+
+  <script src="./site.js" defer></script>
+</body>
+</html>

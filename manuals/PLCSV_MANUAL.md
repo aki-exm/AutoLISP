@@ -41,9 +41,9 @@
 
 ## 6. 管理情報
 - **作成日**: 2026/02/21
-- **作成者**: 野井
+- **作成者**: aki-exm
 - **バージョン**: v1.1.0 (社内共有用強化版)
 
 ---
-| スクリプトファイル | [PLCSV.lsp](file:///c:/Users/Owner/Documents/python/folder/AutoLISP/PLCSV.lsp) |
+| スクリプトファイル | `PLCSV.lsp` |
 | :--- | :--- |
