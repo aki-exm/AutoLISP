@@ -18,7 +18,7 @@
   (setq *pz_default_height* 3.0)
 )
 
-(defun c:PZ (/ ent data elev pz pts i len key p loop old-view zoom-h view-h mark-size p1 p2 p3 p4
+(defun c:PZ (/ ent data elev pz pts i len key p loop zoom-h view-h mark-size p1 p2 p3 p4
                *error* oldecho view_saved)
 
   ;; ================================

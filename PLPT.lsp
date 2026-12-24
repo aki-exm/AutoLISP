@@ -6,7 +6,7 @@
   その右上に「任意のプレフィックス + 頂点番号」のテキストを記述します。
 |;
 
-(defun c:PLPT (/ doc target-space oldos oldecho ent data elev prefix pts p text-p i text-h text-style-h *error* undo_started)
+(defun c:PLPT (/ doc target-space oldecho ent data elev prefix pts p text-p i text-h text-style-h *error* undo_started)
   (vl-load-com)
 
   ;; ================================
@@ -19,7 +19,6 @@
         (setq undo_started nil)
       )
     )
-    (if oldos (setvar "OSMODE" oldos))
     (if oldecho (setvar "CMDECHO" oldecho))
     (if (and msg (not (member msg '("Function cancelled" "quit / exit abort" "quit / exit による中止"))))
       (princ (strcat "\nエラー: " msg))
@@ -31,7 +30,6 @@
   (setq target-space (vla-get-Block (vla-get-ActiveLayout doc)))
 
   ;; システム変数の保存
-  (setq oldos (getvar "OSMODE"))
   (setq oldecho (getvar "CMDECHO"))
   (setvar "CMDECHO" 0)
 

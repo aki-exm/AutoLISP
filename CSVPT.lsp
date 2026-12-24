@@ -19,7 +19,7 @@
   )
 )
 
-(defun csvpt:split-csv (line / i len ch nxt in-q cur res)
+(defun csvpt:split-csv (line / i len ch in-q cur res)
   (setq i 1
         len (strlen line)
         in-q nil
@@ -74,9 +74,41 @@
   )
 )
 
+(defun csvpt:read-csv-file (csv-path / file line line-no parsed rows skipped-data)
+  (setq file (open csv-path "r"))
+  (if (not file)
+    nil
+    (progn
+      (setq rows '()
+            line-no 0
+            skipped-data 0)
+      (while (setq line (read-line file))
+        (setq line-no (1+ line-no))
+        (if (= line-no 1)
+          (setq line (csvpt:strip-bom line))
+        )
+        (setq line (vl-string-trim " \t\r" line))
+        (if (/= line "")
+          (progn
+            (setq parsed (csvpt:parse-row (csvpt:split-csv line)))
+            (if parsed
+              (setq rows (cons parsed rows))
+              ;; 1行目はヘッダー行としてスキップ、2行目以降の不正行のみカウント
+              (if (> line-no 1)
+                (setq skipped-data (1+ skipped-data))
+              )
+            )
+          )
+        )
+      )
+      (close file)
+      (list (reverse rows) skipped-data)
+    )
+  )
+)
+
 (defun c:CSVPT (/ *error* doc target-space oldecho undo-started
-                  csv-path file line line-no cols parsed rows
-                  skipped-data ans add-label zans text-h
+                  csv-path read-res rows skipped-data ans add-label zans text-h
                   row pt-name cad-x cad-y cad-z pt text-p
                   min-x min-y max-x max-y span margin)
   (vl-load-com)
@@ -85,12 +117,6 @@
   ;; エラーハンドラ（安全復元）
   ;; ================================
   (defun *error* (msg)
-    (if file
-      (progn
-        (close file)
-        (setq file nil)
-      )
-    )
     (if (and undo-started doc)
       (progn
         (vla-EndUndoMark doc)
@@ -109,47 +135,20 @@
   (setq oldecho (getvar "CMDECHO"))
   (setvar "CMDECHO" 0)
 
-  ;; 1. 読み込むCSVファイルの選択
+  ;; 1. 読み込むCSVファイルの選択と解析
   (setq csv-path (getfiled "座標CSVファイルを選択" "" "csv" 0))
-
-  (if (not csv-path)
-    (princ "\nキャンセルされました。")
-    (progn
-      ;; 2. CSVの読み込みと座標データ解析
-      (setq file (open csv-path "r"))
-      (if (not file)
-        (princ "\nエラー: CSVファイルを開けませんでした。")
-        (progn
-          (setq rows '()
-                line-no 0
-                skipped-data 0)
-          (while (setq line (read-line file))
-            (setq line-no (1+ line-no))
-            (if (= line-no 1)
-              (setq line (csvpt:strip-bom line))
-            )
-            (setq line (vl-string-trim " \t\r" line))
-            (if (/= line "")
-              (progn
-                (setq cols (csvpt:split-csv line))
-                (setq parsed (csvpt:parse-row cols))
-                (if parsed
-                  (setq rows (cons parsed rows))
-                  ;; 1行目はヘッダー行としてスキップ、2行目以降の不正行のみカウント
-                  (if (> line-no 1)
-                    (setq skipped-data (1+ skipped-data))
-                  )
-                )
-              )
-            )
-          )
-          (close file)
-          (setq file nil)
-          (setq rows (reverse rows))
-
-          (if (= (length rows) 0)
-            (princ "\nエラー: 読み込み可能な座標データが見つかりませんでした（形式: 点名,X,Y,Z）。")
-            (progn
+  (cond
+    ((not csv-path)
+     (princ "\nキャンセルされました。")
+    )
+    ((not (setq read-res (csvpt:read-csv-file csv-path)))
+     (princ "\nエラー: CSVファイルを開けませんでした。")
+    )
+    ((= (length (setq rows (car read-res))) 0)
+     (princ "\nエラー: 読み込み可能な座標データが見つかりませんでした（形式: 点名,X,Y,Z）。")
+    )
+    (t
+     (setq skipped-data (cadr read-res))
               ;; 3. 点名ラベル記入の有無を確認（既定: いいえ = 点のみ）
               (initget "Yes No")
               (setq ans (getkword "\n点名ラベルも記入しますか? [はい(Y)/いいえ(N)] <N>: "))
@@ -226,10 +225,6 @@
                   )
                 )
               )
-            )
-          )
-        )
-      )
     )
   )
 

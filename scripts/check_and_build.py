@@ -34,11 +34,18 @@ PERSONAL_PATH_PATTERNS = [
 ]
 
 
+def read_bytes(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def read_text(path, encoding="utf-8"):
+    with open(path, "r", encoding=encoding) as f:
+        return f.read()
+
+
 def get_dist_files():
-    files = []
-    for pat in DIST_PATTERNS:
-        files.extend(glob.glob(os.path.join(ROOT_DIR, pat)))
-    return sorted(set(files))
+    return sorted({f for pat in DIST_PATTERNS for f in glob.glob(os.path.join(ROOT_DIR, pat))})
 
 
 def check_lisp_syntax(text, filename):
@@ -115,7 +122,7 @@ def check_encodings_and_lisp():
 
     for path in shift_jis_files:
         name = os.path.basename(path)
-        raw = open(path, "rb").read()
+        raw = read_bytes(path)
         try:
             text = raw.decode("cp932")
         except UnicodeDecodeError as exc:
@@ -132,7 +139,7 @@ def check_encodings_and_lisp():
 
     ps1_path = os.path.join(ROOT_DIR, "TOOL_MENU.ps1")
     if os.path.isfile(ps1_path):
-        raw_ps1 = open(ps1_path, "rb").read()
+        raw_ps1 = read_bytes(ps1_path)
         if not raw_ps1.startswith(b"\xef\xbb\xbf"):
             errors.append("TOOL_MENU.ps1: PowerShell 5.1 文字化け防止のため UTF-8 BOM 付きを維持してください")
         else:
@@ -149,17 +156,17 @@ def check_catalog_sync():
     actual_lsps = sorted(os.path.basename(p) for p in glob.glob(os.path.join(ROOT_DIR, "*.lsp")))
     expected_in_menu = sorted(f for f in actual_lsps if f != "TOOL_MENU.lsp")
 
-    tm_text = open(os.path.join(ROOT_DIR, "TOOL_MENU.lsp"), "rb").read().decode("cp932")
+    tm_text = read_bytes(os.path.join(ROOT_DIR, "TOOL_MENU.lsp")).decode("cp932")
     tm_files = sorted(set(re.findall(r'^\s*"[A-Z0-9_-]+"\s+"([^"]+\.lsp)"', tm_text, re.M)))
     if tm_files != expected_in_menu:
         errors.append(f"TOOL_MENU.lsp の登録LSPが実ファイルと不一致: menu={tm_files} / actual={expected_in_menu}")
 
-    readme_text = open(os.path.join(ROOT_DIR, "README.md"), encoding="utf-8").read()
+    readme_text = read_text(os.path.join(ROOT_DIR, "README.md"))
     readme_files = sorted(set(re.findall(r"`([A-Za-z0-9_-]+\.lsp)`", readme_text)))
     if readme_files != actual_lsps:
         errors.append(f"README.md の記載LSPが実ファイルと不一致: readme={readme_files} / actual={actual_lsps}")
 
-    site_js = open(os.path.join(ROOT_DIR, "site.js"), encoding="utf-8").read()
+    site_js = read_text(os.path.join(ROOT_DIR, "site.js"))
     site_lsps = sorted(set(re.findall(r'"([A-Za-z0-9_-]+\.lsp)"', site_js)))
     if site_lsps != actual_lsps:
         errors.append(f"site.js の記載LSPが実ファイルと不一致: site={site_lsps} / actual={actual_lsps}")
@@ -175,7 +182,7 @@ def check_catalog_sync():
                 errors.append(f"site.js の参照ファイルが存在しません: {fname}")
 
     tool_count = len(re.findall(r'\bid:\s*"[^"]+"', site_js))
-    index_html = open(os.path.join(ROOT_DIR, "index.html"), encoding="utf-8").read()
+    index_html = read_text(os.path.join(ROOT_DIR, "index.html"))
     if f"全{tool_count}ツール収録" not in index_html or f"全{tool_count}件" not in index_html:
         errors.append(f"index.html のツール件数表記が site.js ({tool_count}件) と不一致です")
 
@@ -191,7 +198,7 @@ def check_personal_paths():
     ]
     for path in sorted(set(targets)):
         rel = os.path.relpath(path, ROOT_DIR)
-        raw = open(path, "rb").read()
+        raw = read_bytes(path)
         try:
             text = raw.decode("utf-8")
         except UnicodeDecodeError:
@@ -221,7 +228,7 @@ def check_zip():
     expected = {}
     for path in get_dist_files():
         rel = os.path.relpath(path, ROOT_DIR).replace(os.sep, "/")
-        expected[f"AutoLISP/{rel}"] = open(path, "rb").read()
+        expected[f"AutoLISP/{rel}"] = read_bytes(path)
 
     with zipfile.ZipFile(ZIP_PATH, "r") as zf:
         bad = zf.testzip()
@@ -309,47 +316,45 @@ def tokenize_lisp(text):
     return tokens
 
 
+def skip_lisp_expr(tokens, start):
+    """トークン列の start 位置にある1つのS式（クォート付き含む）を読み飛ばした次位置を返す."""
+    j = start
+    total = len(tokens)
+    while j < total and tokens[j][0] == "'":
+        j += 1
+    if j >= total or tokens[j][0] != "(":
+        return j + 1
+    depth = 1
+    j += 1
+    while j < total and depth > 0:
+        if tokens[j][0] == "(":
+            depth += 1
+        elif tokens[j][0] == ")":
+            depth -= 1
+        j += 1
+    return j
+
+
 def check_vl_catch_all_apply_arity(text, filename):
     """全 (vl-catch-all-apply fn args) 呼び出しが正確に2引数であることを検証（H1再発防止）."""
     errors = []
     tokens = tokenize_lisp(text)
-    idx = 0
     total = len(tokens)
-    while idx < total - 1:
-        if tokens[idx][0] == "(" and tokens[idx + 1][0] == "SYM" and tokens[idx + 1][1].lower() == "vl-catch-all-apply":
-            call_line = tokens[idx + 1][2]
-            arg_count = 0
-            j = idx + 2
-            depth = 1
-            while j < total and depth > 0:
-                ttype = tokens[j][0]
-                if ttype == ")":
-                    depth -= 1
-                    j += 1
-                    break
-                if depth == 1:
-                    arg_count += 1
-                    # 1引数を読み飛ばす（クォート付き式も1引数として扱う）
-                    while j < total and tokens[j][0] == "'":
-                        j += 1
-                    if j < total and tokens[j][0] == "(":
-                        sub_depth = 1
-                        j += 1
-                        while j < total and sub_depth > 0:
-                            if tokens[j][0] == "(":
-                                sub_depth += 1
-                            elif tokens[j][0] == ")":
-                                sub_depth -= 1
-                            j += 1
-                    else:
-                        j += 1
-                else:
-                    j += 1
-            if arg_count != 2:
-                errors.append(
-                    f"{filename}:{call_line}: vl-catch-all-apply の引数が {arg_count} 個です（必ず2引数: 関数と引数リストが必要）"
-                )
-        idx += 1
+    for idx in range(total - 1):
+        if tokens[idx][0] != "(" or tokens[idx + 1][0] != "SYM":
+            continue
+        if tokens[idx + 1][1].lower() != "vl-catch-all-apply":
+            continue
+        call_line = tokens[idx + 1][2]
+        arg_count = 0
+        j = idx + 2
+        while j < total and tokens[j][0] != ")":
+            arg_count += 1
+            j = skip_lisp_expr(tokens, j)
+        if arg_count != 2:
+            errors.append(
+                f"{filename}:{call_line}: vl-catch-all-apply の引数が {arg_count} 個です（必ず2引数: 関数と引数リストが必要）"
+            )
     return errors
 
 
@@ -359,27 +364,23 @@ def check_regression_guards():
     lsp_texts = {}
     for path in sorted(glob.glob(os.path.join(ROOT_DIR, "*.lsp"))):
         name = os.path.basename(path)
-        text = open(path, "rb").read().decode("cp932")
+        text = read_bytes(path).decode("cp932")
         lsp_texts[name] = text
         errors.extend(check_vl_catch_all_apply_arity(text, name))
         if "(grread" in text.lower() and "(listp " not in text.lower():
             errors.append(f"{name}: grread 戻り値の listp ガードが不足しています")
 
-    if "TOOL_MENU.lsp" in lsp_texts:
-        tm = lsp_texts["TOOL_MENU.lsp"]
-        if "(= ps_exit 0)" not in tm:
-            errors.append("TOOL_MENU.lsp: PowerShell終了コード0判定が抜けています（DCLフォールバック不全リスク）")
+    if "TOOL_MENU.lsp" in lsp_texts and "(= ps_exit 0)" not in lsp_texts["TOOL_MENU.lsp"]:
+        errors.append("TOOL_MENU.lsp: PowerShell終了コード0判定が抜けています（DCLフォールバック不全リスク）")
 
-    if "CONT-OFFSET.lsp" in lsp_texts:
-        co = lsp_texts["CONT-OFFSET.lsp"]
-        if '(initget "Exit _Exit")' in co:
-            errors.append("CONT-OFFSET.lsp: COFFループの initget に 6（0・負数禁止）が抜けています")
+    if "CONT-OFFSET.lsp" in lsp_texts and '(initget "Exit _Exit")' in lsp_texts["CONT-OFFSET.lsp"]:
+        errors.append("CONT-OFFSET.lsp: COFFループの initget に 6（0・負数禁止）が抜けています")
 
     for ucs_file in ("ROUTE.lsp", "SCLFIX.lsp", "TURN.lsp", "PLCSV.lsp", "PLPT.lsp", "PointZoom.lsp", "TRACK.lsp"):
         if ucs_file in lsp_texts and "(trans " not in lsp_texts[ucs_file]:
             errors.append(f"{ucs_file}: UCS/OCS座標変換 (trans ...) が見つかりません")
 
-    site_js = open(os.path.join(ROOT_DIR, "site.js"), encoding="utf-8").read()
+    site_js = read_text(os.path.join(ROOT_DIR, "site.js"))
     if "activeRequestId" not in site_js:
         errors.append("site.js: マニュアル非同期取得のレースコンディション防止ガードがありません")
 

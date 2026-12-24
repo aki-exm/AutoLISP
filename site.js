@@ -296,8 +296,16 @@
     return `<div class="md-content">${html.join("\n")}</div>`;
   }
 
-  function downloadIconSvg() {
-    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`;
+  const DOWNLOAD_ICON_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>';
+
+  function renderDownloadLinks(files) {
+    return files
+      .map(
+        (file) =>
+          `<a class="dl-link" href="./${encodeURI(file)}" download="${escapeHtml(file)}">${DOWNLOAD_ICON_SVG}<span>${escapeHtml(file)}</span></a>`
+      )
+      .join("");
   }
 
   function renderFilters() {
@@ -323,12 +331,7 @@
 
     toolListEl.innerHTML = filtered
       .map((tool) => {
-        const filesHtml = tool.files
-          .map(
-            (file) =>
-              `<a class="dl-link" href="./${encodeURI(file)}" download="${escapeHtml(file)}">${downloadIconSvg()}<span>${escapeHtml(file)}</span></a>`
-          )
-          .join("");
+        const filesHtml = renderDownloadLinks(tool.files);
         const noteHtml = tool.note ? `<p class="tool-note">${escapeHtml(tool.note)}</p>` : "";
         return `
           <li class="tool-card${tool.featured ? " tool-card--featured" : ""}">
@@ -356,14 +359,8 @@
     modalTitleEl.textContent = title;
     modalBodyEl.innerHTML = '<p class="loading-text">マニュアルを読み込んでいます...</p>';
 
-    const footerFiles = files
-      .map(
-        (file) =>
-          `<a class="dl-link" href="./${encodeURI(file)}" download="${escapeHtml(file)}">${downloadIconSvg()}<span>${escapeHtml(file)}</span></a>`
-      )
-      .join("");
     modalFooterEl.innerHTML = `
-      <div class="dl-files">${footerFiles}</div>
+      <div class="dl-files">${renderDownloadLinks(files)}</div>
       <button type="button" class="btn btn--sm btn--secondary" data-close-modal>閉じる</button>
     `;
 
