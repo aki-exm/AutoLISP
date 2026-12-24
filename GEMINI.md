@@ -93,3 +93,17 @@ Get-ChildItem -Path . -Filter "*.lsp" -File | ForEach-Object {
    - リストに追加後、AutoCADで `TOOL` コマンドを実行し、一覧表示と起動（ダブルクリック／実行ボタン）が正常に行えるか確認すること。
    - ファイルの文字コードは必ず **Shift-JIS (ANSI / コードページ 932)** を維持すること。
 
+---
+
+## 6. 一括検証・配布ZIP更新ワークフロー（`scripts/check_and_build.py`）
+
+ツールやマニュアルを追加・修正した後は、以下のコマンドで文字コード・LISP括弧バランス・一覧同期（`TOOL_MENU.lsp` / `README.md` / `site.js`）・配布ZIP整合性を一括確認・再生成する。
+
+```bash
+# 検証のみ（読み取り専用）
+python3 scripts/check_and_build.py
+
+# AutoLISP-tools.zip を最新ファイルで再生成して検証
+python3 scripts/check_and_build.py --build-zip
+```
+
