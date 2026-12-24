@@ -257,7 +257,7 @@ def check_js_syntax():
 def main():
     parser = argparse.ArgumentParser(description="AutoLISP 検証・配布ZIP生成ツール")
     parser.add_argument("--build-zip", action="store_true", help="AutoLISP-tools.zip を最新ファイルから再生成する")
-    parser.add_argument("--strict-paths", action="store_true", help="個人PC固有パス検出をエラー扱いにする")
+    parser.add_argument("--skip-zip", action="store_true", help="ZIP整合性チェックをスキップする（作業途中チェック用）")
     args = parser.parse_args()
 
     if args.build_zip:
@@ -267,17 +267,10 @@ def main():
     errors = []
     errors.extend(check_encodings_and_lisp())
     errors.extend(check_catalog_sync())
-    errors.extend(check_zip())
+    if not args.skip_zip:
+        errors.extend(check_zip())
     errors.extend(check_js_syntax())
-
-    path_findings = check_personal_paths()
-    if path_findings:
-        if args.strict_paths:
-            errors.extend(path_findings)
-        else:
-            print("[WARN] 個人PC固有パスの残存を検出:")
-            for item in path_findings:
-                print(f"  - {item}")
+    errors.extend(check_personal_paths())
 
     if errors:
         print("[FAIL] 検証エラーが見つかりました:")

@@ -67,7 +67,7 @@
   ;; ==============================
   (setq dcl_file (findfile "STAIR_UI.dcl"))
   (if (not dcl_file)
-    (setq dcl_file (findfile "G:\\その他のパソコン\\マイ コンピュータ\\myproject\\AutoLISP\\STAIR_UI.dcl"))
+    (setq dcl_file (findfile (strcat (getvar "DWGPREFIX") "STAIR_UI.dcl")))
   )
   (setq is_temp_dcl nil)
 

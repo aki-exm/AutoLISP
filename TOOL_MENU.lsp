@@ -25,12 +25,20 @@
   )
 
   ;; プロジェクトフォルダ内のファイル探索補助関数
-  (defun get-my-file (fname / p)
-    (cond
-      ((findfile fname))
-      ((findfile (strcat "G:\\その他のパソコン\\マイ コンピュータ\\myproject\\AutoLISP\\" fname)))
-      (t nil)
+  (defun get-my-file (fname / found self_path self_dir)
+    (setq found (findfile fname))
+    (if (and (null found) (setq self_path (findfile "TOOL_MENU.lsp")))
+      (progn
+        (setq self_dir (vl-filename-directory self_path))
+        (if self_dir
+          (setq found (findfile (strcat self_dir "\\" fname)))
+        )
+      )
     )
+    (if (null found)
+      (setq found (findfile (strcat (getvar "DWGPREFIX") fname)))
+    )
+    found
   )
 
   ;; ツールデータの定義

@@ -766,6 +766,9 @@
 ;; VEHICLE_DATA.csv ÇÃì«Ç›çûÇ›
 (defun rt-load-vehicle-data (filename / path f line row res)
   (setq path (findfile filename))
+  (if (null path)
+    (setq path (findfile (strcat (getvar "DWGPREFIX") filename)))
+  )
   (if path
     (progn
       (setq f (open path "r"))
