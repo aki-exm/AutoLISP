@@ -32,6 +32,9 @@
                   guard-info push-dist push-ang
                   total-travel cur-d tgt-d pt-info
                   look-dist look-steps tgt-idx look-tgt
+                  i deriv tang-ang base-pt norm-ang new-shift-list pt-data
+                  cur-fl cur-fr cur-rl cur-rr cur-f-end cur-r-end
+                  rev-idx mid-fl mid-fr mid-rl mid-rr
                   old_osmode old_cmdecho undo_started)
 
   ;; ================================
@@ -130,6 +133,7 @@
               )
               (setq p-start-click (getpoint (cadr ent-data) "\n走行を開始する側の端点付近（スタート位置）をクリックしてください: "))
               (if (null p-start-click) (setq p-start-click (cadr ent-data)))
+              (setq p-start-click (trans p-start-click 1 0))
 
               (setq d-to-start (distance p-start-click p-start-end)
                     d-to-end   (distance p-start-click p-end-end)
@@ -144,8 +148,11 @@
               ;; ================================
               ;; 3. 車体を走らせる側（道路の内側）クリック
               ;; ================================
-              (setq p-side (getpoint p-start-click "\n車体を配置する側（道路の内側）をクリックしてください: "))
-              (if (null p-side) (setq p-side p-start-click))
+              (setq p-side (getpoint (trans p-start-click 0 1) "\n車体を配置する側（道路の内側）をクリックしてください: "))
+              (if (null p-side)
+                (setq p-side p-start-click)
+                (setq p-side (trans p-side 1 0))
+              )
 
               ;; 4. 離隔（クリアランス）[デフォルト: 0.1m]
               (setq clearance (getreal "\n境界との離隔（クリアランス[m]）を指定 <0.10>: "))
@@ -764,7 +771,7 @@
 )
 
 ;; VEHICLE_DATA.csv の読み込み
-(defun rt-load-vehicle-data (filename / path f line row res)
+(defun rt-load-vehicle-data (filename / path f line row res v-l v-of-v v-w-v v-or-v v-r v-tot)
   (setq path (findfile filename))
   (if (null path)
     (setq path (findfile (strcat (getvar "DWGPREFIX") filename)))
@@ -781,18 +788,17 @@
               (progn
                 (setq row (rt-split-csv line))
                 (if (>= (length row) 7)
-                  (setq res (cons
-                              (list
-                                (nth 0 row)
-                                (atof (nth 1 row))
-                                (atof (nth 2 row))
-                                (atof (nth 3 row))
-                                (atof (nth 4 row))
-                                (atof (nth 5 row))
-                                (atof (nth 6 row))
-                              )
-                              res
-                            ))
+                  (progn
+                    (setq v-l    (distof (vl-string-trim " \t\r" (nth 1 row)) 2)
+                          v-of-v (distof (vl-string-trim " \t\r" (nth 2 row)) 2)
+                          v-w-v  (distof (vl-string-trim " \t\r" (nth 3 row)) 2)
+                          v-or-v (distof (vl-string-trim " \t\r" (nth 4 row)) 2)
+                          v-r    (distof (vl-string-trim " \t\r" (nth 5 row)) 2)
+                          v-tot  (distof (vl-string-trim " \t\r" (nth 6 row)) 2))
+                    (if (and v-l (> v-l 0.0) v-of-v v-w-v (> v-w-v 0.0) v-or-v v-r (> v-r 0.0) v-tot (> v-tot 0.0))
+                      (setq res (cons (list (nth 0 row) v-l v-of-v v-w-v v-or-v v-r v-tot) res))
+                    )
+                  )
                 )
               )
             )

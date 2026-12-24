@@ -95,41 +95,45 @@
       ;; ----------------
       (princ "\nマウスを動かして方向を決定し、クリックで確定: ")
 
+      (setq sign 1.0 dir "Right")
       (setq loop t)
       (while loop
         (setq data (grread t 13 0))
         (setq code (car data))
         (setq pt_mouse (cadr data))
 
-        (redraw)
-
-        (if (> (car pt_mouse) (car pt1))
-          (setq sign 1.0 dir "Right")
-          (setq sign -1.0 dir "Left")
-        )
-
-        (setq pt_current pt1)
-
-        (repeat num
-          ;; 垂直
-          (setq pt_next (list (car pt_current)
-                              (+ (cadr pt_current) rise)
-                              (if (caddr pt_current) (caddr pt_current) 0.0)))
-          (grdraw pt_current pt_next 1 1)
-          (setq pt_current pt_next)
-
-          ;; 水平
-          (setq pt_next (list (+ (car pt_current) (* tread sign))
-                              (cadr pt_current)
-                              (if (caddr pt_current) (caddr pt_current) 0.0)))
-          (grdraw pt_current pt_next 1 1)
-          (setq pt_current pt_next)
-        )
-
         (cond
-          ((= code 3) (setq loop nil))           ; 左クリック確定
-          ((member code '(2 25))                 ; ESCキャンセル
-           (setq loop nil pt1 nil))
+          ((and (member code '(3 5)) (listp pt_mouse))
+           (redraw)
+
+           (if (> (car pt_mouse) (car pt1))
+             (setq sign 1.0 dir "Right")
+             (setq sign -1.0 dir "Left")
+           )
+
+           (setq pt_current pt1)
+
+           (repeat num
+             ;; 垂直
+             (setq pt_next (list (car pt_current)
+                                 (+ (cadr pt_current) rise)
+                                 (if (caddr pt_current) (caddr pt_current) 0.0)))
+             (grdraw pt_current pt_next 1 1)
+             (setq pt_current pt_next)
+
+             ;; 水平
+             (setq pt_next (list (+ (car pt_current) (* tread sign))
+                                 (cadr pt_current)
+                                 (if (caddr pt_current) (caddr pt_current) 0.0)))
+             (grdraw pt_current pt_next 1 1)
+             (setq pt_current pt_next)
+           )
+
+           (if (= code 3) (setq loop nil)) ; 左クリック確定
+          )
+          ((member code '(2 25))           ; キー押下・右クリックでキャンセル
+           (setq loop nil pt1 nil)
+          )
         )
       )
 

@@ -254,6 +254,138 @@ def check_js_syntax():
     return []
 
 
+def tokenize_lisp(text):
+    tokens = []
+    i = 0
+    n = len(text)
+    line_no = 1
+    while i < n:
+        c = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+        if c == "\n":
+            line_no += 1
+            i += 1
+            continue
+        if c in " \t\r":
+            i += 1
+            continue
+        if c == ";" and nxt == "|":
+            i += 2
+            while i < n - 1 and not (text[i] == "|" and text[i + 1] == ";"):
+                if text[i] == "\n":
+                    line_no += 1
+                i += 1
+            i += 2
+            continue
+        if c == ";":
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        if c == '"':
+            start_line = line_no
+            i += 1
+            while i < n:
+                if text[i] == "\\":
+                    if i + 1 < n and text[i + 1] == "\n":
+                        line_no += 1
+                    i += 2
+                    continue
+                if text[i] == "\n":
+                    line_no += 1
+                if text[i] == '"':
+                    i += 1
+                    break
+                i += 1
+            tokens.append(("STR", '""', start_line))
+            continue
+        if c in "()'":
+            tokens.append((c, c, line_no))
+            i += 1
+            continue
+        start = i
+        while i < n and text[i] not in " \t\r\n()\";":
+            i += 1
+        tokens.append(("SYM", text[start:i], line_no))
+    return tokens
+
+
+def check_vl_catch_all_apply_arity(text, filename):
+    """全 (vl-catch-all-apply fn args) 呼び出しが正確に2引数であることを検証（H1再発防止）."""
+    errors = []
+    tokens = tokenize_lisp(text)
+    idx = 0
+    total = len(tokens)
+    while idx < total - 1:
+        if tokens[idx][0] == "(" and tokens[idx + 1][0] == "SYM" and tokens[idx + 1][1].lower() == "vl-catch-all-apply":
+            call_line = tokens[idx + 1][2]
+            arg_count = 0
+            j = idx + 2
+            depth = 1
+            while j < total and depth > 0:
+                ttype = tokens[j][0]
+                if ttype == ")":
+                    depth -= 1
+                    j += 1
+                    break
+                if depth == 1:
+                    arg_count += 1
+                    # 1引数を読み飛ばす（クォート付き式も1引数として扱う）
+                    while j < total and tokens[j][0] == "'":
+                        j += 1
+                    if j < total and tokens[j][0] == "(":
+                        sub_depth = 1
+                        j += 1
+                        while j < total and sub_depth > 0:
+                            if tokens[j][0] == "(":
+                                sub_depth += 1
+                            elif tokens[j][0] == ")":
+                                sub_depth -= 1
+                            j += 1
+                    else:
+                        j += 1
+                else:
+                    j += 1
+            if arg_count != 2:
+                errors.append(
+                    f"{filename}:{call_line}: vl-catch-all-apply の引数が {arg_count} 個です（必ず2引数: 関数と引数リストが必要）"
+                )
+        idx += 1
+    return errors
+
+
+def check_regression_guards():
+    """bug-audit で修正した不具合の再発防止チェック."""
+    errors = []
+    lsp_texts = {}
+    for path in sorted(glob.glob(os.path.join(ROOT_DIR, "*.lsp"))):
+        name = os.path.basename(path)
+        text = open(path, "rb").read().decode("cp932")
+        lsp_texts[name] = text
+        errors.extend(check_vl_catch_all_apply_arity(text, name))
+        if "(grread" in text.lower() and "(listp " not in text.lower():
+            errors.append(f"{name}: grread 戻り値の listp ガードが不足しています")
+
+    if "TOOL_MENU.lsp" in lsp_texts:
+        tm = lsp_texts["TOOL_MENU.lsp"]
+        if "(= ps_exit 0)" not in tm:
+            errors.append("TOOL_MENU.lsp: PowerShell終了コード0判定が抜けています（DCLフォールバック不全リスク）")
+
+    if "CONT-OFFSET.lsp" in lsp_texts:
+        co = lsp_texts["CONT-OFFSET.lsp"]
+        if '(initget "Exit _Exit")' in co:
+            errors.append("CONT-OFFSET.lsp: COFFループの initget に 6（0・負数禁止）が抜けています")
+
+    for ucs_file in ("ROUTE.lsp", "SCLFIX.lsp", "TURN.lsp", "PLCSV.lsp", "PLPT.lsp", "PointZoom.lsp", "TRACK.lsp"):
+        if ucs_file in lsp_texts and "(trans " not in lsp_texts[ucs_file]:
+            errors.append(f"{ucs_file}: UCS/OCS座標変換 (trans ...) が見つかりません")
+
+    site_js = open(os.path.join(ROOT_DIR, "site.js"), encoding="utf-8").read()
+    if "activeRequestId" not in site_js:
+        errors.append("site.js: マニュアル非同期取得のレースコンディション防止ガードがありません")
+
+    return errors
+
+
 def main():
     parser = argparse.ArgumentParser(description="AutoLISP 検証・配布ZIP生成ツール")
     parser.add_argument("--build-zip", action="store_true", help="AutoLISP-tools.zip を最新ファイルから再生成する")
@@ -271,6 +403,7 @@ def main():
         errors.extend(check_zip())
     errors.extend(check_js_syntax())
     errors.extend(check_personal_paths())
+    errors.extend(check_regression_guards())
 
     if errors:
         print("[FAIL] 検証エラーが見つかりました:")

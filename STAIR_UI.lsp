@@ -125,29 +125,34 @@
       (set_tile "five"  (if five "1" "0"))
       (set_tile (strcat "dir_" dir_mode) "1")
 
-      ;; OKボタン処理
+      ;; OKボタン処理（入力値バリデーション付き）
       (action_tile "accept"
         "(progn
-            (setq rise  (atof (get_tile \"rise\")))
-            (setq tread (atof (get_tile \"tread\")))
-            (setq num   (atoi (get_tile \"num\")))
-            (setq down  (= (get_tile \"down\") \"1\"))
-            (setq five  (= (get_tile \"five\") \"1\"))
-            (cond
-              ((= (get_tile \"dir_right\") \"1\") (setq dir_mode \"right\"))
-              ((= (get_tile \"dir_left\") \"1\")  (setq dir_mode \"left\"))
-              (t                                  (setq dir_mode \"mouse\"))
+            (setq rise  (distof (vl-string-trim \" \\t\" (get_tile \"rise\")) 2))
+            (setq tread (distof (vl-string-trim \" \\t\" (get_tile \"tread\")) 2))
+            (setq num   (atoi (vl-string-trim \" \\t\" (get_tile \"num\"))))
+            (if (or (null rise) (<= rise 0.0) (null tread) (<= tread 0.0) (< num 1))
+              (alert \"蹴上げ・踏面は 0 より大きい半角数値、段数は 1 以上の整数を入力してください。\")
+              (progn
+                (setq down  (= (get_tile \"down\") \"1\"))
+                (setq five  (= (get_tile \"five\") \"1\"))
+                (cond
+                  ((= (get_tile \"dir_right\") \"1\") (setq dir_mode \"right\"))
+                  ((= (get_tile \"dir_left\") \"1\")  (setq dir_mode \"left\"))
+                  (t                                  (setq dir_mode \"mouse\"))
+                )
+
+                ;; 設定値を環境変数へ保存
+                (setenv \"STAIR_RISE\"     (rtos rise 2 4))
+                (setenv \"STAIR_TREAD\"    (rtos tread 2 4))
+                (setenv \"STAIR_NUM\"      (itoa num))
+                (setenv \"STAIR_DOWN\"     (if down \"1\" \"0\"))
+                (setenv \"STAIR_FIVE\"     (if five \"1\" \"0\"))
+                (setenv \"STAIR_DIR_MODE\" dir_mode)
+
+                (done_dialog 1)
+              )
             )
-
-            ;; 設定値を環境変数へ保存
-            (setenv \"STAIR_RISE\"     (rtos rise 2 4))
-            (setenv \"STAIR_TREAD\"    (rtos tread 2 4))
-            (setenv \"STAIR_NUM\"      (itoa num))
-            (setenv \"STAIR_DOWN\"     (if down \"1\" \"0\"))
-            (setenv \"STAIR_FIVE\"     (if five \"1\" \"0\"))
-            (setenv \"STAIR_DIR_MODE\" dir_mode)
-
-            (done_dialog 1)
          )"
       )
 
@@ -177,41 +182,45 @@
                 (t
                  ;; マウス画面指示モード（リアルタイムプレビュー）
                  (princ "\nマウスを動かして方向を決定し、クリックで確定: ")
+                 (setq sign 1.0 dir "右")
                  (setq loop t)
                  (while loop
                    (setq data (grread t 13 0))
                    (setq code (car data))
                    (setq pt_mouse (cadr data))
 
-                   (redraw)
-
-                   (if (> (car pt_mouse) (car pt1))
-                     (setq sign 1.0 dir "右")
-                     (setq sign -1.0 dir "左")
-                   )
-
-                   (setq pt_current pt1)
-
-                   (repeat num
-                     ;; 垂直線
-                     (setq pt_next (list (car pt_current)
-                                         (+ (cadr pt_current) rise)
-                                         0.0))
-                     (grdraw pt_current pt_next 1 1)
-                     (setq pt_current pt_next)
-
-                     ;; 水平線
-                     (setq pt_next (list (+ (car pt_current) (* tread sign))
-                                         (cadr pt_current)
-                                         0.0))
-                     (grdraw pt_current pt_next 1 1)
-                     (setq pt_current pt_next)
-                   )
-
                    (cond
-                     ((= code 3) (setq loop nil))           ; 左クリックで向き確定
-                     ((member code '(2 25))                 ; ESCでキャンセル
-                      (setq loop nil pt1 nil))
+                     ((and (member code '(3 5)) (listp pt_mouse))
+                      (redraw)
+
+                      (if (> (car pt_mouse) (car pt1))
+                        (setq sign 1.0 dir "右")
+                        (setq sign -1.0 dir "左")
+                      )
+
+                      (setq pt_current pt1)
+
+                      (repeat num
+                        ;; 垂直線
+                        (setq pt_next (list (car pt_current)
+                                            (+ (cadr pt_current) rise)
+                                            0.0))
+                        (grdraw pt_current pt_next 1 1)
+                        (setq pt_current pt_next)
+
+                        ;; 水平線
+                        (setq pt_next (list (+ (car pt_current) (* tread sign))
+                                            (cadr pt_current)
+                                            0.0))
+                        (grdraw pt_current pt_next 1 1)
+                        (setq pt_current pt_next)
+                      )
+
+                      (if (= code 3) (setq loop nil)) ; 左クリックで向き確定
+                     )
+                     ((member code '(2 25))           ; キー押下・右クリックでキャンセル
+                      (setq loop nil pt1 nil)
+                     )
                    )
                  )
                  (redraw)

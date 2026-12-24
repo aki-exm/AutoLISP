@@ -18,7 +18,7 @@
   (setq *pz_default_height* 3.0)
 )
 
-(defun c:PZ (/ ent pts i len key p loop old-view zoom-h view-h mark-size p1 p2 p3 p4
+(defun c:PZ (/ ent data elev pz pts i len key p loop old-view zoom-h view-h mark-size p1 p2 p3 p4
                *error* oldecho view_saved)
 
   ;; ================================
@@ -46,7 +46,7 @@
   ;; 1. ポリラインの選択
   (setq ent (car (entsel "\n確認するポリラインを選択してください: ")))
   
-  (if (and ent (= (cdr (assoc 0 (entget ent))) "LWPOLYLINE"))
+  (if (and ent (= (cdr (assoc 0 (setq data (entget ent)))) "LWPOLYLINE"))
     (progn
       ;; 現在のビューを保存（後で戻せるように）
       (command "._VIEW" "_Save" "PZ_TEMP_PREV")
@@ -61,11 +61,12 @@
         (t (setq *pz_default_height* zoom-h))
       )
       
-      ;; 2. 頂点座標の抽出
+      ;; 2. 頂点座標の抽出（OCS->現在UCSへ変換し傾いたUCS図面でも正確にズーム）
+      (setq elev (if (assoc 38 data) (cdr (assoc 38 data)) 0.0))
       (setq pts '())
-      (foreach x (entget ent)
+      (foreach x data
         (if (= (car x) 10)
-          (setq pts (cons (cdr x) pts))
+          (setq pts (cons (trans (list (cadr x) (caddr x) elev) ent 1) pts))
         )
       )
       (setq pts (reverse pts))
@@ -89,10 +90,11 @@
         ;; 視覚的ガイド：現在の画面高さに連動した十字マークを表示
         (setq view-h (getvar "VIEWSIZE"))
         (setq mark-size (* view-h 0.04)) ; 画面高さの4%サイズ
-        (setq p1 (list (- (car p) mark-size) (cadr p) 0.0))
-        (setq p2 (list (+ (car p) mark-size) (cadr p) 0.0))
-        (setq p3 (list (car p) (- (cadr p) mark-size) 0.0))
-        (setq p4 (list (car p) (+ (cadr p) mark-size) 0.0))
+        (setq pz (if (caddr p) (caddr p) 0.0))
+        (setq p1 (list (- (car p) mark-size) (cadr p) pz))
+        (setq p2 (list (+ (car p) mark-size) (cadr p) pz))
+        (setq p3 (list (car p) (- (cadr p) mark-size) pz))
+        (setq p4 (list (car p) (+ (cadr p) mark-size) pz))
         (grdraw p1 p2 1 1) ;; 赤い水平十字線
         (grdraw p3 p4 1 1) ;; 赤い垂直十字線
         

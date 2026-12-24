@@ -134,6 +134,7 @@
   let activeCategory = "すべて";
   let searchQuery = "";
   let lastFocusedEl = null;
+  let activeRequestId = 0;
   const manualCache = new Map();
 
   function escapeHtml(str) {
@@ -349,6 +350,7 @@
   }
 
   async function openManual({ title, command = "", path, files = [] }) {
+    const reqId = ++activeRequestId;
     lastFocusedEl = document.activeElement;
     modalCmdEl.textContent = command;
     modalTitleEl.textContent = title;
@@ -377,14 +379,17 @@
         md = await res.text();
         manualCache.set(path, md);
       }
+      if (reqId !== activeRequestId || modalEl.hidden) return;
       modalBodyEl.innerHTML = renderMarkdown(md);
       modalBodyEl.scrollTop = 0;
     } catch (_err) {
+      if (reqId !== activeRequestId || modalEl.hidden) return;
       modalBodyEl.innerHTML = `<p>マニュアルの読み込みに失敗しました。通信環境を確認のうえ再度お試しください。</p>`;
     }
   }
 
   function closeManual() {
+    activeRequestId += 1;
     if (modalEl.hidden) return;
     modalEl.hidden = true;
     document.body.classList.remove("modal-open");

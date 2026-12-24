@@ -32,7 +32,7 @@
                   pts-out pts-wf-out pts-wr-in pts-in
                   psi cur-head cur-pr
                   blk-track last-ent ent-data ins-pt ins-rot ins-pt-wcs pre-last
-                  p-table local-tx local-ty
+                  p-table local-tx local-ty i default-sel
                   old_osmode old_cmdecho old_attdia old_attreq undo_started)
 
   ;; ================================
@@ -295,6 +295,7 @@
         (progn
           (setq ent-data (entget last-ent))
           (setq ins-pt (cdr (assoc 10 ent-data)))
+          (setq ins-pt-wcs (trans ins-pt last-ent 0))
           (setq ins-rot (cdr (assoc 50 ent-data)))
           (command "._EXPLODE" last-ent)
           (while (> (getvar "CMDACTIVE") 0) (command ""))
@@ -322,7 +323,6 @@
       (if p-table
         (setq p-table (trans p-table 1 0))
         (progn
-          (setq ins-pt-wcs (trans ins-pt 1 0))
           (setq local-tx (* dist-app 0.2))
           (if (= turn-sign -1.0)
             (setq local-ty (+ (* v-w 0.5) 2000.0 8.715))
@@ -668,34 +668,35 @@
                    poly-obj (vla-addLightWeightPolyline ms arr))
              (vla-put-Closed poly-obj :vlax-true)
              (if lay-name (vla-put-Layer poly-obj lay-name))
-           ))
+           )
+          nil
+        )
       )
     )
   )
 )
 
-;; 線分作図（ActiveX最優先・entmakeフォールバック）
+;; 線分作図（ブロック定義内でも正しく作図できるentmake最優先・ActiveXフォールバック）
 (defun tr-draw-line (p1 p2 lay-name / acad-obj doc ms line-obj)
   (if (and p1 p2)
-    (if (vl-catch-all-error-p
-          (vl-catch-all-apply
-            '(lambda ()
-               (setq acad-obj (vlax-get-acad-object)
-                     doc      (vla-get-ActiveDocument acad-obj)
-                     ms       (vla-get-ModelSpace doc)
-                     line-obj (vla-addLine ms (vlax-3d-point p1) (vlax-3d-point p2)))
-               (if lay-name (vla-put-Layer line-obj lay-name))
-             )))
-      ;; フォールバック (entmake)
-      (entmake
-        (list
-          '(0 . "LINE")
-          '(100 . "AcDbEntity")
-          '(100 . "AcDbLine")
-          (cons 8 (if lay-name lay-name "0"))
-          (cons 10 p1)
-          (cons 11 p2)
-        )
+    (if (null (entmake
+                (list
+                  '(0 . "LINE")
+                  '(100 . "AcDbEntity")
+                  '(100 . "AcDbLine")
+                  (cons 8 (if lay-name lay-name "0"))
+                  (cons 10 p1)
+                  (cons 11 p2)
+                )))
+      (vl-catch-all-apply
+        '(lambda ()
+           (setq acad-obj (vlax-get-acad-object)
+                 doc      (vla-get-ActiveDocument acad-obj)
+                 ms       (vla-get-ModelSpace doc)
+                 line-obj (vla-addLine ms (vlax-3d-point p1) (vlax-3d-point p2)))
+           (if lay-name (vla-put-Layer line-obj lay-name))
+         )
+        nil
       )
     )
   )
@@ -712,7 +713,8 @@
                      ms       (vla-get-ModelSpace doc)
                      txt-obj  (vla-addText ms text-str (vlax-3d-point pt) h))
                (if lay-name (vla-put-Layer txt-obj lay-name))
-             )))
+             )
+            nil))
       ;; フォールバック (entmake)
       (entmake
         (list
@@ -761,7 +763,7 @@
                   (setq tot (atof (nth 6 tokens)))
                   (setq tot (+ l of or-val))
                 )
-                (if (> l 0.0)
+                (if (and (> l 0.0) (> w 0.0) (> rmin 0.0))
                   (setq res (cons (list name l of w or-val rmin tot) res))
                 )
               )

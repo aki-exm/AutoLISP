@@ -7,7 +7,7 @@
   3Dポリラインの場合は標高(Z座標)も正確に出力します。
 |;
 
-(defun c:PLCSV (/ ent data pts pt csv-path file idx z-val oldecho *error*)
+(defun c:PLCSV (/ ent data elev is-3d v-ent v-data v-pt pts pt csv-path file idx z-val oldecho *error*)
   ;; ================================
   ;; エラーハンドラ（安全復元）
   ;; ================================
@@ -34,21 +34,33 @@
       
       (if csv-path
         (progn
-          ;; 3. 頂点座標の抽出
+          ;; 3. 頂点座標の抽出（標高・OCS->WCS変換対応）
           (setq pts '())
           (if (= (cdr (assoc 0 data)) "LWPOLYLINE")
-            ;; LWPOLYLINEの場合 (2D)
-            (foreach item data
-              (if (= (car item) 10)
-                (setq pts (cons (cdr item) pts))
+            ;; LWPOLYLINEの場合 (標高値38を考慮しOCS->WCS変換)
+            (progn
+              (setq elev (if (assoc 38 data) (cdr (assoc 38 data)) 0.0))
+              (foreach item data
+                (if (= (car item) 10)
+                  (setq pts (cons (trans (list (cadr item) (caddr item) elev) ent 0) pts))
+                )
               )
             )
-            ;; OLD POLYLINE / 3D POLYLINEの場合
+            ;; OLD 2D POLYLINE / 3D POLYLINEの場合
             (progn
-              (setq ent (entnext ent))
-              (while (and ent (= (cdr (assoc 0 (entget ent))) "VERTEX"))
-                (setq pts (cons (cdr (assoc 10 (entget ent))) pts))
-                (setq ent (entnext ent))
+              (setq is-3d (= (logand (if (assoc 70 data) (cdr (assoc 70 data)) 0) 8) 8))
+              (setq v-ent (entnext ent))
+              (while (and v-ent (= (cdr (assoc 0 (setq v-data (entget v-ent)))) "VERTEX"))
+                (if (= (logand (if (assoc 70 v-data) (cdr (assoc 70 v-data)) 0) 16) 0)
+                  (progn
+                    (setq v-pt (cdr (assoc 10 v-data)))
+                    (if (not is-3d)
+                      (setq v-pt (trans v-pt ent 0))
+                    )
+                    (setq pts (cons v-pt pts))
+                  )
+                )
+                (setq v-ent (entnext v-ent))
               )
             )
           )

@@ -5,21 +5,27 @@
 ;;;       文字が逆さまにならないよう自動で天地を補正します。
 ;;; ==========================================================================
 
-(defun c:TURN (/ ss-text line-sel line-ent click-pt param deriv ang deg
-                 i ent obj count undo_started *error*)
+(defun c:TURN (/ doc ss-text line-sel line-ent click-pt param deriv ang deg
+                 i ent obj count ok-cnt skip-cnt rot-res undo_started *error*)
   (vl-load-com)
 
   ;; ================================
   ;; エラーハンドラ（安全復元）
   ;; ================================
   (defun *error* (msg)
-    (while (> (getvar "CMDACTIVE") 0) (command))
-    (if undo_started (command "._UNDO" "_End"))
+    (if (and undo_started doc)
+      (progn
+        (vla-EndUndoMark doc)
+        (setq undo_started nil)
+      )
+    )
     (if (and msg (not (member msg '("Function cancelled" "quit / exit abort" "quit / exit による中止"))))
       (princ (strcat "\nエラー: " msg))
     )
     (princ)
   )
+
+  (setq doc (vla-get-ActiveDocument (vlax-get-acad-object)))
 
   ;; 1. 回転させたいテキストの選択（単一・複数どちらでも可）
   (princ "\n角度を変更する文字（TEXT / MTEXT）を選択してください: ")
@@ -55,7 +61,8 @@
     )
   )
 
-  ;; 3. クリック位置における線の接線角度を計算
+  ;; 3. クリック位置における線の接線角度を計算（UCS->WCS変換対応）
+  (setq click-pt (trans click-pt 1 0))
   (setq click-pt (vlax-curve-getClosestPointTo line-ent click-pt))
   (setq param (vlax-curve-getParamAtPoint line-ent click-pt))
   (setq deriv (vlax-curve-getFirstDeriv line-ent param))
@@ -78,25 +85,31 @@
 
   (setq deg (/ (* ang 180.0) pi))
 
-  ;; 5. テキストの角度を一括更新（UNDOグループ化）
-  (command "._UNDO" "_Begin")
+  ;; 5. テキストの角度を一括更新（ActiveX UNDOグループ化＋ロック画層保護）
+  (vla-StartUndoMark doc)
   (setq undo_started T)
 
   (setq count (sslength ss-text))
-  (setq i 0)
+  (setq i 0 ok-cnt 0 skip-cnt 0)
   (while (< i count)
     (setq ent (ssname ss-text i))
     (setq obj (vlax-ename->vla-object ent))
-    ;; ActiveXプロパティで回転角度を設定（ラジアン）
-    (vla-put-Rotation obj ang)
+    (setq rot-res (vl-catch-all-apply 'vla-put-Rotation (list obj ang)))
+    (if (vl-catch-all-error-p rot-res)
+      (setq skip-cnt (1+ skip-cnt))
+      (setq ok-cnt (1+ ok-cnt))
+    )
     (setq i (1+ i))
   )
 
-  (command "._UNDO" "_End")
+  (vla-EndUndoMark doc)
   (setq undo_started nil)
 
   (*error* nil)
-  (princ (strcat "\n" (itoa count) " 個の文字の角度を " (rtos deg 2 1) " 度に合わせました。"))
+  (princ (strcat "\n" (itoa ok-cnt) " 個の文字の角度を " (rtos deg 2 1) " 度に合わせました。"))
+  (if (> skip-cnt 0)
+    (princ (strcat "\n注意: ロック画層等により " (itoa skip-cnt) " 個の文字はスキップしました。"))
+  )
   (princ)
 )
 

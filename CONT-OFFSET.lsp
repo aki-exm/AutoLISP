@@ -115,7 +115,7 @@
                   (princ "\n--- 連続オフセット開始: Enterで同距離 / 数値入力で変更 / EscまたはEで終了 ---")
                   (setq continue_loop T)
                   (while continue_loop
-                    (initget "Exit _Exit")
+                    (initget 6 "Exit _Exit")
                     (setq inp (getdist (strcat "\n次のオフセット距離 <" (rtos *COFF_LAST_DIST* 2 2) "> [終了(E)]: ")))
 
                     (cond
@@ -191,7 +191,7 @@
       (setq undo_doc (vla-get-ActiveDocument (vlax-get-acad-object)))
       (vla-StartUndoMark undo_doc)
 
-      (while (setq dist (getdist "\n基準からの合計距離 (終了はEscまたは空Enter): "))
+      (while (progn (initget 6) (setq dist (getdist "\n基準からの合計距離 (終了はEscまたは空Enter): ")))
         (setq side (getpoint "\nオフセット方向をクリック: "))
         (if side
           (progn
@@ -234,6 +234,7 @@
   (setq oldosmode (getvar "OSMODE"))
   (setvar "CMDECHO" 0)
 
+  (initget 6)
   (if (setq dist (getdist "\n固定オフセット距離: "))
     (progn
       (setq undo_doc (vla-get-ActiveDocument (vlax-get-acad-object)))

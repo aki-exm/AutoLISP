@@ -1,5 +1,15 @@
 # 変更履歴 (CHANGELOG)
 
+## [v1.7.1] - 2026-12-24
+### 品質強化・隠れバグ一括修正（全11件）
+- **TRACK.lsp**: `vl-catch-all-apply` の第2引数 `nil` 欠落によるクラッシュを修正。ブロック定義内のキャビン線作図を `entmake` 優先に改め、`INSERT` 挿入点の WCS 変換を正確化。
+- **STAIR.lsp / STAIR_UI.lsp**: `grread` プレビュー中のキー押下・右クリックによる型エラークラッシュを解消。`STAIR_UI` ダイアログに `0`・負数・非数値の入力バリデーションを追加。
+- **TOOL_MENU.lsp**: PowerShell の終了コードを判定し、制限環境や起動失敗時に確実に DCL メニューへフォールバックするよう修正。
+- **ROUTE.lsp**: クリック座標の UCS→WCS 変換を追加し傾いたUCS図面での誤判定を解消。CSV読込時の数値検証（ゼロ除算防止）とローカル変数宣言漏れを修正。
+- **SCLFIX.lsp**: 基点の UCS→WCS 変換、ロック画層の安全スキップ、長さ/面積0図形の拒否、未選択Enterキャンセル対応、ActiveX UNDO 化を実施。
+- **PLCSV.lsp / PLPT.lsp / PointZoom.lsp / TURN.lsp / CONT-OFFSET.lsp**: 標高付き `LWPOLYLINE` のZ値出力、UCS/OCS 座標変換、ロック画層保護、`0`・負数オフセット距離禁止（`initget 6`）を一括対応し、`manuals/PLCSV_MANUAL.md` の記述も最新化。
+- **site.js / scripts/check_and_build.py**: マニュアル非同期取得のレースコンディション防止と、今回の全不具合に対する自動再発防止チェックを追加。
+
 ## [v1.7.0] - 2026-12-24
 ### 新規ツール追加（CSVPT.lsp / CSVPT）
 - **座標CSV読み込み・点作成ツール `CSVPT.lsp`（コマンド: `CSVPT`）を新規追加**:

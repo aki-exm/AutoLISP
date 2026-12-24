@@ -7,7 +7,7 @@
 
 (defun c:TOOL (/ dcl_file dcl_id result sel_idx tool_info target_cmd target_file
                  tool_data sel_str is_temp_dcl f full_path ps1_file tmp_data tmp_res
-                 ps_cmd wsh line use_winform *error*)
+                 ps_cmd ps_exit wsh line use_winform *error*)
   (vl-load-com)
 
   ;; エラーハンドラ
@@ -163,39 +163,38 @@
               ps1_file "\" -DataPath \"" tmp_data "\" -ResultPath \"" tmp_res "\""
             )
           )
-          (vlax-invoke-method wsh 'Run ps_cmd 0 :vlax-true)
+          (setq ps_exit (vl-catch-all-apply 'vlax-invoke-method (list wsh 'Run ps_cmd 0 :vlax-true)))
           (vlax-release-object wsh)
           (setq wsh nil)
 
-          ;; 結果ファイルの確認
-          (if (findfile tmp_res)
+          ;; PowerShellが終了コード0で正常終了した場合のみWinForms結果を採用（失敗時はDCLへフォールバック）
+          (if (and (not (vl-catch-all-error-p ps_exit)) (= ps_exit 0))
             (progn
-              (setq f (open tmp_res "r"))
-              (if f
-                (progn
-                  (setq line (read-line f))
-                  (close f)
-                  (if (and line (/= line ""))
-                    (progn
-                      (setq sel_idx (atoi line))
-                      (setq result 1)
-                      (setq use_winform T)
-                    )
-                    (progn
-                      ;; キャンセル終了
-                      (setq result 0)
-                      (setq use_winform T)
-                    )
-                  )
-                )
-              )
-              (vl-file-delete tmp_res)
-            )
-            ;; 結果ファイルなし＝Escまたは閉じるボタンで終了
-            (progn
-              (setq result 0)
               (setq use_winform T)
+              (if (findfile tmp_res)
+                (progn
+                  (setq f (open tmp_res "r"))
+                  (if f
+                    (progn
+                      (setq line (read-line f))
+                      (close f)
+                      (if (and line (/= line ""))
+                        (progn
+                          (setq sel_idx (atoi line))
+                          (setq result 1)
+                        )
+                        (setq result 0)
+                      )
+                    )
+                    (setq result 0)
+                  )
+                  (vl-file-delete tmp_res)
+                )
+                ;; 正常終了かつ結果ファイルなし＝Escまたは閉じるボタンで終了
+                (setq result 0)
+              )
             )
+            (if (findfile tmp_res) (vl-file-delete tmp_res))
           )
         )
       )
